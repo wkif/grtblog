@@ -2,7 +2,12 @@
 	import SocialItem from '$lib/features/home/SocialItem.svelte';
 	import { FadeIn } from '$lib/ui/animation';
 	import { ArrowDown } from 'lucide-svelte';
-	import type { HomeHeroSocialLink, HomeHeroTemplateNode, HomeHeroThemeConfig } from './types';
+	import type {
+		HomeHeroBackgroundConfig,
+		HomeHeroSocialLink,
+		HomeHeroTemplateNode,
+		HomeHeroThemeConfig
+	} from './types';
 
 	let { config }: { config?: HomeHeroThemeConfig } = $props();
 
@@ -14,6 +19,14 @@
 	const defaultDescription =
 		'Java & JavaScript full-stack developer committed to crafting excellent software.';
 	const defaultAvatarUrl = '';
+	const defaultBackgroundImage: HomeHeroBackgroundConfig = {
+		url: '',
+		opacity: 0.16,
+		rotate: 0,
+		scale: 1,
+		blur: 0,
+		position: 'center'
+	};
 	const defaultMottoLines = [
 		'热衷于在逻辑与感性的缝隙中构建数字花园。',
 		'也许，代码是现代的诗歌，而文字是思想的快照。'
@@ -42,6 +55,11 @@
 	);
 	const description = $derived(config?.description || defaultDescription);
 	const avatarUrl = $derived(config?.avatarUrl || defaultAvatarUrl);
+	const backgroundImage = $derived(config?.backgroundImage ?? defaultBackgroundImage);
+	const backgroundImageUrl = $derived(backgroundImage.url);
+	const backgroundImageStyle = $derived(
+		`--hero-bg-opacity: ${backgroundImage.opacity ?? 0.16}; --hero-bg-rotation: ${backgroundImage.rotate ?? 0}deg; --hero-bg-scale: ${backgroundImage.scale ?? 1}; --hero-bg-blur: ${backgroundImage.blur ?? 0}px; --hero-bg-position: ${backgroundImage.position ?? 'center'}`
+	);
 	const mottoLines = $derived(
 		config?.mottoLines && config.mottoLines.length > 0 ? config.mottoLines : defaultMottoLines
 	);
@@ -62,8 +80,15 @@
 <div
 	class="hero-container min-h-[calc(100svh-5rem)] md:min-h-[calc(100svh-8rem)] flex flex-col justify-center w-full"
 >
+	{#if backgroundImageUrl}
+		<div class="hero-background" style={backgroundImageStyle} aria-hidden="true">
+			<img src={backgroundImageUrl} alt="" loading="eager" fetchpriority="high" />
+			<div class="hero-background-overlay"></div>
+		</div>
+	{/if}
+
 	<!-- [Desktop Version] -->
-	<div class="hidden md:flex flex-col gap-20">
+	<div class="relative z-10 hidden md:flex flex-col gap-20">
 		<div class="hero-info flex justify-center gap-36">
 			{#if avatarUrl}
 				<FadeIn y={24} duration={1000}>
@@ -128,7 +153,7 @@
 	</div>
 
 	<!-- [Mobile Version] -->
-	<div class="flex md:hidden flex-col items-center pt-8">
+	<div class="relative z-10 flex md:hidden flex-col items-center pt-8">
 		{#if avatarUrl}
 			<FadeIn y={15} duration={1000}>
 				<div class="relative mb-10">
@@ -190,6 +215,38 @@
 
 	.hero-container {
 		@apply relative;
+	}
+
+	.hero-background {
+		@apply pointer-events-none absolute inset-0 overflow-hidden;
+		mask-image: linear-gradient(to bottom, black 0%, black 68%, transparent 100%);
+	}
+
+	.hero-background img {
+		@apply h-full w-full object-cover;
+		opacity: var(--hero-bg-opacity);
+		object-position: var(--hero-bg-position);
+		filter: saturate(0.7) blur(var(--hero-bg-blur));
+		transform: scale(var(--hero-bg-scale)) rotate(var(--hero-bg-rotation));
+	}
+
+	.hero-background-overlay {
+		@apply absolute inset-0;
+		background: linear-gradient(
+			90deg,
+			color-mix(in srgb, var(--color-ink-50) 88%, transparent),
+			color-mix(in srgb, var(--color-ink-50) 48%, transparent),
+			color-mix(in srgb, var(--color-ink-50) 88%, transparent)
+		);
+	}
+
+	:global(.dark) .hero-background-overlay {
+		background: linear-gradient(
+			90deg,
+			color-mix(in srgb, var(--color-ink-900) 90%, transparent),
+			color-mix(in srgb, var(--color-ink-900) 54%, transparent),
+			color-mix(in srgb, var(--color-ink-900) 90%, transparent)
+		);
 	}
 
 	.hero-scroll-hint {

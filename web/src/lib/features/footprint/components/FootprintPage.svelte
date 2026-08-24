@@ -3,7 +3,8 @@
 	import PageHeader from '$lib/ui/common/PageHeader.svelte';
 	import { footprintCtx } from '../context';
 	import { formatDistance, formatDuration } from '../format';
-	import type { FootprintOverview } from '../types';
+	import type { FootprintJourney, FootprintOverview } from '../types';
+	import FootprintJourneyDetailModal from './FootprintJourneyDetailModal.svelte';
 	import FootprintJourneyList from './FootprintJourneyList.svelte';
 	import FootprintMapShell from './FootprintMapShell.svelte';
 
@@ -12,6 +13,7 @@
 
 	let selectedSlug = $state<string | null>(null);
 	let selectedYear = $state<number | null>(null);
+	let selectedJourney = $state<FootprintJourney | null>(null);
 
 	const years = $derived(
 		Array.from(
@@ -181,7 +183,10 @@
 						</div>
 					</div>
 					<div class="mt-5 max-h-[520px] overflow-y-auto pr-1">
-						<FootprintJourneyList journeys={selectedPlace.journeys} />
+						<FootprintJourneyList
+							journeys={selectedPlace.journeys}
+							onOpen={(journey) => (selectedJourney = journey)}
+						/>
 					</div>
 				{/if}
 			</aside>
@@ -230,6 +235,10 @@
 		</section>
 	{/if}
 </div>
+
+{#if selectedJourney}
+	<FootprintJourneyDetailModal journey={selectedJourney} onClose={() => (selectedJourney = null)} />
+{/if}
 
 <style>
 	.year-filter {

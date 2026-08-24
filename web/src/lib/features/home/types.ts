@@ -36,8 +36,18 @@ export type HomeHeroSocialLink = {
 
 export type HomeHeroAlignMode = 'default' | 'center';
 
+export type HomeHeroBackgroundConfig = {
+	url: string;
+	opacity?: number;
+	rotate?: number;
+	scale?: number;
+	blur?: number;
+	position?: string;
+};
+
 export type HomeHeroThemeConfig = {
 	avatarUrl?: string;
+	backgroundImage?: HomeHeroBackgroundConfig;
 	description?: string;
 	titleTemplate?: HomeHeroTemplateNode[];
 	mottoLines?: string[];

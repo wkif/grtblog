@@ -2,6 +2,7 @@ import type { WebsiteInfoMap } from '$lib/features/website-info/types';
 import type {
 	HomeActivityPulseThemeConfig,
 	HomeHeroAlignMode,
+	HomeHeroBackgroundConfig,
 	HomeHeroSocialLink,
 	HomeHeroTemplateNode,
 	HomeInspirationIconName,
@@ -47,6 +48,14 @@ const defaultHeroSocials: HomeHeroSocialLink[] = [
 const defaultThemeConfig: HomeThemeConfig = {
 	hero: {
 		avatarUrl: '',
+		backgroundImage: {
+			url: '',
+			opacity: 0.16,
+			rotate: 0,
+			scale: 1,
+			blur: 0,
+			position: 'center'
+		},
 		description: 'Java & JavaScript full-stack developer committed to crafting excellent software.',
 		titleTemplate: defaultHeroTemplate,
 		mottoLines: [
@@ -151,6 +160,29 @@ const toPositiveInt = (value: unknown): number | undefined => {
 	}
 	const parsed = Math.floor(value);
 	return parsed > 0 ? parsed : undefined;
+};
+
+const toClampedNumber = (value: unknown, min: number, max: number): number | undefined => {
+	if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+	return Math.min(max, Math.max(min, value));
+};
+
+const parseHeroBackground = (value: unknown): HomeHeroBackgroundConfig | undefined => {
+	if (typeof value === 'string') {
+		const url = toStringValue(value);
+		return url ? { url } : undefined;
+	}
+	if (!isRecord(value)) return undefined;
+	const url = toStringValue(value.url ?? value.imageUrl);
+	if (!url) return undefined;
+	return {
+		url,
+		opacity: toClampedNumber(value.opacity, 0, 1),
+		rotate: toClampedNumber(value.rotate ?? value.rotation, -180, 180),
+		scale: toClampedNumber(value.scale, 0.5, 2),
+		blur: toClampedNumber(value.blur, 0, 24),
+		position: toStringValue(value.position)
+	};
 };
 
 const toRangeDaysValue = (value: unknown): number | 'all' | undefined => {
@@ -371,6 +403,10 @@ export const resolveHomeThemeConfig = (
 
 	const hero = {
 		avatarUrl: toStringValue(heroRaw.avatarUrl) ?? defaultThemeConfig.hero?.avatarUrl,
+		backgroundImage:
+			parseHeroBackground(heroRaw.backgroundImage) ??
+			parseHeroBackground(homeRoot.backgroundImage) ??
+			defaultThemeConfig.hero?.backgroundImage,
 		description: toStringValue(heroRaw.description) ?? defaultThemeConfig.hero?.description,
 		titleTemplate:
 			parseHeroTemplate(isRecord(heroRaw.title) ? heroRaw.title.template : heroRaw.titleTemplate) ??
