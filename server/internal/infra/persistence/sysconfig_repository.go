@@ -3,7 +3,6 @@ package persistence
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"gorm.io/datatypes"
@@ -27,12 +26,13 @@ func NewSysConfigRepository(db *gorm.DB) *SysConfigRepository {
 }
 
 func (r *SysConfigRepository) GetByKey(ctx context.Context, key string) (*config.SysConfig, error) {
-	rec, err := r.repo.First(ctx, "config_key = ?", key)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, config.ErrSysConfigNotFound
-		}
-		return nil, err
+	var rec model.SysConfig
+	result := r.db.WithContext(ctx).Where("config_key = ?", key).Limit(1).Find(&rec)
+	if result.Error != nil {
+		return nil, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return nil, config.ErrSysConfigNotFound
 	}
 	return &config.SysConfig{
 		ID:           rec.ID,
