@@ -22,6 +22,12 @@ by @grtsinry43 · github.com/grtsinry43
 ================================================================
 EOF
 
+# Renderer and server share the same bind-mounted HTML directory. Keep both
+# processes on the same UID so syncing client assets cannot leave paths that
+# block server-side ISR snapshot writes.
+mkdir -p /assets
+chown -R app:app /assets
+
 # Sync client assets to the shared volume so nginx can serve them
 # directly as static files (survives renderer restarts/crashes).
 #
@@ -30,9 +36,8 @@ EOF
 # them, and deleting `_app` first creates a guaranteed 404 window.
 if [ -d /assets ]; then
 	echo "[entrypoint] Syncing client assets..."
-	mkdir -p /assets
-	cp -a /app/build/client/. /assets/
+	su-exec app cp -R /app/build/client/. /assets/
 	echo "[entrypoint] Client assets synced."
 fi
 
-exec node /app/build/index.js
+exec su-exec app node /app/build/index.js

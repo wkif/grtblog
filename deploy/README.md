@@ -100,6 +100,14 @@ docker compose up -d --build
 3. `server` 启动，entrypoint 运行 Goose 数据库迁移后启动应用
 4. `nginx` 反向代理所有流量，使用 Docker DNS resolver 自动感知容器 IP 变化
 
+如果 ISR 或全量渲染报 `storage/html/.snapshot-*.tmp: permission denied`，说明
+共享目录仍保留了旧版本容器创建的错误所有权。更新镜像后重建两个写入服务；入口
+脚本会将目录统一为 UID/GID `10001`：
+
+```bash
+docker compose up -d --build --force-recreate renderer server
+```
+
 ## 2.1) Migration commands
 
 Check status:

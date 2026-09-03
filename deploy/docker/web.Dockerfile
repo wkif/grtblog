@@ -51,7 +51,9 @@ COPY --from=builder /app/build /app/build
 # Fonts are bundled in repo under deploy/font/ to avoid slow/flaky downloads on servers.
 # Put .otf/.ttf files there (e.g. NotoSerifSC + GoogleSansCode) before building.
 COPY deploy/font/ /usr/share/fonts/og/
-RUN apk add --no-cache fontconfig ca-certificates \
+RUN apk add --no-cache fontconfig ca-certificates su-exec \
+  && addgroup -g 10001 -S app \
+  && adduser -u 10001 -S app -G app \
   && fc-cache -f
 
 COPY deploy/docker/renderer-entrypoint.sh /usr/local/bin/renderer-entrypoint.sh
