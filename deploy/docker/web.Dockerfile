@@ -6,7 +6,9 @@ FROM ${NODE_IMAGE:-node}:22-alpine AS builder
 #   docker build --build-arg NPM_REGISTRY=https://registry.npmmirror.com ...
 ARG NPM_REGISTRY=https://registry.npmjs.org
 ARG PNPM_VERSION=10.33.0
-ENV NPM_CONFIG_REGISTRY=${NPM_REGISTRY}
+ARG NODE_MAX_OLD_SPACE_SIZE=1536
+ENV NPM_CONFIG_REGISTRY=${NPM_REGISTRY} \
+    NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE}
 
 WORKDIR /app
 

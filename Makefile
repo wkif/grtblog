@@ -7,7 +7,7 @@ DOCKER_COMPOSE = cd "$(ROOT)" && docker compose -f deploy/docker-compose.yml --p
 	docker-restart-nginx docker-restart-server docker-restart-renderer \
 	docker-restart-postgres docker-restart-redis \
 	docker-rebuild-all docker-rebuild \
-	docker-rebuild-server docker-rebuild-renderer
+	docker-rebuild-server docker-rebuild-renderer docker-rebuild-low-memory
 
 preview-isr:
 	@bash ./scripts/preview-isr.sh
@@ -69,3 +69,9 @@ docker-rebuild-server:
 docker-rebuild-renderer:
 	$(DOCKER_COMPOSE) build --no-cache renderer
 	$(DOCKER_COMPOSE) up -d --force-recreate renderer
+
+# Build the two large images sequentially and reuse caches to minimize peak RAM.
+docker-rebuild-low-memory:
+	$(DOCKER_COMPOSE) build server
+	$(DOCKER_COMPOSE) build renderer
+	$(DOCKER_COMPOSE) up -d --force-recreate renderer server

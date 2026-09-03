@@ -94,6 +94,19 @@ docker compose up -d
 docker compose up -d --build
 ```
 
+低内存机器建议串行构建两个镜像，避免 Admin、Web 和 Go 编译同时占用内存：
+
+```bash
+# From the repository root; keeps BuildKit caches for subsequent builds.
+make docker-rebuild-low-memory
+
+# Optional tighter limits for a 4 GB builder:
+NODE_MAX_OLD_SPACE_SIZE=1024 GO_BUILD_PARALLELISM=1 make docker-rebuild-low-memory
+```
+
+默认 Node 堆上限为 `1536 MiB`，Go 编译并行度为 `2`。不建议日常使用
+`--no-cache`，它会增加构建时间、网络流量、临时磁盘和内存压力。
+
 启动顺序（自动处理）：
 1. `postgres` / `redis` 通过 healthcheck 就绪
 2. `renderer` 启动，entrypoint 同步 `_app/*` 客户端资源到 `./storage/html`
