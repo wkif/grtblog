@@ -2,6 +2,7 @@
 	import { resolvePath } from '$lib/shared/utils/resolve-path';
 	import { resolveFooterThemeConfig } from '$lib/features/footer/theme';
 	import { websiteInfoCtx } from '$lib/features/website-info/context';
+	import KifSignature from '$lib/ui/brand/KifSignature.svelte';
 	import { onMount } from 'svelte';
 
 	type Props = {
@@ -232,8 +233,9 @@
 				</div>
 			</div>
 
-			<div class="hidden md:flex items-center gap-4 text-[11px] font-mono text-ink-300">
-				<span>{$footerThemeStore.designedWithText}</span>
+			<div class="flex items-center gap-3 text-[11px] font-mono text-ink-300">
+				<span class="hidden md:inline">{$footerThemeStore.designedWithText}</span>
+				<KifSignature class="w-20 text-ink-600 opacity-80 dark:text-ink-300 md:w-24" />
 			</div>
 		</div>
 	</div>
