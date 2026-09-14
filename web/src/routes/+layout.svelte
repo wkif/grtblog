@@ -24,6 +24,7 @@
 	import DetailHeroBg from '$lib/ui/detail/DetailHeroBg.svelte';
 	import { siteHealthStore } from '$lib/features/site-health/store.svelte';
 	import SiteHealthBanner from '$lib/features/site-health/components/SiteHealthBanner.svelte';
+	import BranchingBackground from '$lib/ui/background/BranchingBackground.svelte';
 	import { resolvePresenceView } from '$lib/features/presence/resolve-view';
 	import PresencePagesWindow from '$lib/features/presence/components/PresencePagesWindow.svelte';
 	import ThinkingCommentsWindow from '$lib/features/thinking/components/ThinkingCommentsWindow.svelte';
@@ -412,8 +413,9 @@
 <MobileNavBar menuTree={data.navMenus ?? []} />
 <!-- noise background -->
 <div class="bg-noise" aria-hidden="true"></div>
+<BranchingBackground />
 
-<div class="md:pl-24 transition-[padding] duration-300 relative overflow-x-clip">
+<div class="md:pl-24 transition-[padding] duration-300 relative z-1 overflow-x-clip">
 	{#if $detailHeroBgSrc}
 		<DetailHeroBg src={$detailHeroBgSrc} />
 	{/if}
