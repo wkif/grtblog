@@ -1,0 +1,52 @@
+name: Deploy main
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: grt-production
+  cancel-in-progress: false
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: github.repository == 'wkif/grtblog' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure restricted SSH
+        env:
+          KEY: ${{ secrets.GRT_CD_KEY }}
+          HOST: ${{ secrets.GRT_CD_HOST }}
+          PIN: ${{ secrets.GRT_CD_PIN }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/grt
+          printf '%s\n' "$PIN" > ~/.ssh/known_hosts
+          printf 'Host prod\n  HostName %s\n  User root\n  Port 328\n  IdentityFile ~/.ssh/grt\n  StrictHostKeyChecking yes\n  BatchMode yes\n  ConnectTimeout 20\n' "$HOST" > ~/.ssh/config
+      - name: Compare against live revision
+        id: plan
+        run: |
+          targets=$(ssh prod plan "$GITHUB_SHA")
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+      - name: Build, publish and deploy
+        if: steps.plan.outputs.targets != ''
+        env:
+          TARGETS: ${{ steps.plan.outputs.targets }}
+          TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for service in $TARGETS; do
+            case $service in renderer) file=web;; server) file=server;; *) exit 1;; esac
+            image="ghcr.io/wkif/grtblog-$service:$GITHUB_SHA"
+            docker build -f "deploy/docker/$file.Dockerfile" --build-arg BUILD_COMMIT="$GITHUB_SHA" --build-arg APP_VERSION="main-${GITHUB_SHA:0:8}" --build-arg NODE_MAX_OLD_SPACE_SIZE=4096 --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$image" .
+            docker push "$image"
+          done
+          printf '%s\n' "$TOKEN" | ssh prod deploy "$GITHUB_SHA"
+      - if: failure()
+        run: ssh prod failure "$GITHUB_SHA"
