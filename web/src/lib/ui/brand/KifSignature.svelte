@@ -137,11 +137,15 @@
 		animation: draw-dot 8s ease-out infinite;
 	}
 
-	/* The homepage pen drives the reveal instead of the looping logo. */
-	:global(body:has(.homepage-container)) .kif-signature :is(.mask-stroke, .detail, .i-dot) {
+	:global([data-signature-motion='pen']) .kif-signature :is(.mask-stroke, .detail, .i-dot) {
 		animation: none;
 		stroke-dashoffset: 0;
 		opacity: 1;
+	}
+
+	/* All three strokes are complete at 43%. Resume on the hold, not a blank frame. */
+	:global([data-signature-motion='loop']) .kif-signature :is(.mask-stroke, .detail, .i-dot) {
+		animation-delay: -3.5s;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

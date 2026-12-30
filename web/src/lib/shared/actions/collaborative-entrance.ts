@@ -225,6 +225,7 @@ function plan(
 			actor.hidden = true;
 			text?.clear();
 			content?.clear();
+			if (kind === 'signature') target.dataset.signatureMotion = 'loop';
 			if (!intro) return;
 			target.style.opacity = '';
 			target.style.scale = '';
@@ -250,6 +251,7 @@ export function collaborativeEntrance(layer: HTMLElement) {
 	const pending = new Map<HTMLElement, Range | undefined>();
 	const jobs: Cue[] = [];
 	let observer: IntersectionObserver | undefined;
+	let signature: HTMLElement | undefined;
 	let timer = 0;
 	let frame = 0;
 	let opening = !location.hash && hero.getBoundingClientRect().bottom > 0;
@@ -308,6 +310,11 @@ export function collaborativeEntrance(layer: HTMLElement) {
 
 	// Yield the current viewport to the reader, not the rest of the page.
 	function interrupt() {
+		// A queued signature has no running cue to release it during settle().
+		if (signature && pending.has(signature)) {
+			observer?.unobserve(signature);
+			signature.dataset.signatureMotion = 'loop';
+		}
 		pending.clear();
 		writer?.highlight.clear();
 		settle();
@@ -317,6 +324,7 @@ export function collaborativeEntrance(layer: HTMLElement) {
 		controller.abort();
 		observer?.disconnect();
 		interrupt();
+		if (signature) delete signature.dataset.signatureMotion;
 		outlet.destroy();
 	}
 
@@ -423,7 +431,13 @@ export function collaborativeEntrance(layer: HTMLElement) {
 		const targets = document.querySelectorAll<HTMLElement>(
 			'[data-compose-scene]:not([data-compose-scene="intro"]) [data-compose], [data-compose-items] > *'
 		);
-		for (const target of targets) observer.observe(target);
+		for (const target of targets) {
+			if (target.dataset.compose === 'signature') {
+				signature = target;
+				signature.dataset.signatureMotion = 'pen';
+			}
+			observer.observe(target);
+		}
 	}
 
 	window.addEventListener(
