@@ -1,6 +1,5 @@
 <script lang="ts">
 	import SocialItem from '$lib/features/home/SocialItem.svelte';
-	import { FadeIn } from '$lib/ui/animation';
 	import { ArrowDown } from 'lucide-svelte';
 	import type {
 		HomeHeroBackgroundConfig,
@@ -78,6 +77,7 @@
 </script>
 
 <div
+	data-compose-scene="intro"
 	class="hero-container min-h-[calc(100svh-5rem)] md:min-h-[calc(100svh-8rem)] flex flex-col justify-center w-full"
 >
 	{#if backgroundImageUrl}
@@ -91,93 +91,24 @@
 	<div class="relative z-10 hidden md:flex flex-col gap-20">
 		<div class="hero-info flex justify-center gap-36">
 			{#if avatarUrl}
-				<FadeIn y={24} duration={1000}>
-					<div class="hero-author-avatar relative z-10 w-fit">
-						<img
-							src={avatarUrl}
-							alt="Author"
-							width="184"
-							height="184"
-							fetchpriority="high"
-							class="h-46 w-46 rounded-default object-cover shadow-sm ring-1 ring-ink-200 dark:ring-ink-700"
-						/>
-					</div>
-				</FadeIn>
-			{/if}
-			<FadeIn y={20} duration={1000} delay={200}>
-				<div class="hero-welcome group">
-					<div class="hero-title-desktop font-mono leading-relaxed">
-						{#each titleTemplate as node, idx (`${node.type}-${node.text ?? ''}-${idx}`)}
-							{#if node.type === 'br'}
-								<br />
-								<div class="mt-2 md:mt-4"></div>
-							{:else if node.type === 'code'}
-								<code class={resolveNodeClass(node)}>{node.text ?? ''}</code>
-							{:else if node.type === 'span'}
-								<span class={resolveNodeClass(node)}>{node.text ?? ''}</span>
-							{:else}
-								<h1 class={resolveNodeClass(node)}>{node.text ?? ''}</h1>
-							{/if}
-						{/each}
-					</div>
-					<p class="hero-subtitle mt-12 font-mono text-ink-500">
-						{description}
-					</p>
-				</div>
-			</FadeIn>
-		</div>
-
-		<div class="flex flex-col gap-12 ml-4">
-			<FadeIn y={16} duration={900} delay={400}>
-				<div
-					class="hero-motto font-serif text-2xl leading-relaxed text-ink-800 dark:text-ink-200"
-					class:text-center={mottoLinesAlign === 'center'}
-				>
-					{#each mottoLines as line, lineIdx (`${line}-${lineIdx}`)}
-						{line}<br />
-					{/each}
-				</div>
-			</FadeIn>
-
-			<FadeIn y={12} duration={800} delay={600}>
-				<div
-					class="social-container flex items-center gap-6"
-					class:justify-center={socialsAlign === 'center'}
-				>
-					{#each socials as social, socialIdx (`${social.icon}-${social.href}-${socialIdx}`)}
-						<SocialItem icon={social.icon} name={social.name} href={social.href} />
-					{/each}
-				</div>
-			</FadeIn>
-		</div>
-	</div>
-
-	<!-- [Mobile Version] -->
-	<div class="relative z-10 flex md:hidden flex-col items-center pt-8">
-		{#if avatarUrl}
-			<FadeIn y={15} duration={1000}>
-				<div class="relative mb-10">
-					<div
-						class="absolute inset-0 translate-x-2 translate-y-2 border border-ink-200 dark:border-ink-800 rounded-default -z-10"
-					></div>
+				<div class="hero-author-avatar relative z-10 w-fit">
 					<img
+						data-compose="frame"
 						src={avatarUrl}
 						alt="Author"
-						width="110"
-						height="110"
+						width="184"
+						height="184"
 						fetchpriority="high"
-						class="h-[110px] w-[110px] rounded-default object-cover ring-1 ring-ink-100 dark:ring-ink-800 shadow-sm"
+						class="h-46 w-46 rounded-default object-cover shadow-sm ring-1 ring-ink-200 dark:ring-ink-700"
 					/>
 				</div>
-			</FadeIn>
-		{/if}
-
-		<FadeIn y={10} duration={1000} delay={200}>
-			<div class="text-center px-6 group">
-				<div class="hero-title-mobile font-mono tracking-tight leading-relaxed">
-					{#each titleTemplate as node, idx (`mobile-${node.type}-${node.text ?? ''}-${idx}`)}
+			{/if}
+			<div class="hero-welcome group">
+				<div data-compose="title" class="hero-title-desktop w-fit font-mono leading-relaxed">
+					{#each titleTemplate as node, idx (`${node.type}-${node.text ?? ''}-${idx}`)}
 						{#if node.type === 'br'}
 							<br />
+							<div class="mt-2 md:mt-4"></div>
 						{:else if node.type === 'code'}
 							<code class={resolveNodeClass(node)}>{node.text ?? ''}</code>
 						{:else if node.type === 'span'}
@@ -187,22 +118,84 @@
 						{/if}
 					{/each}
 				</div>
-				<p class="text-[11px] font-mono text-ink-500 leading-relaxed mt-4">
+				<p data-compose="type" class="hero-subtitle mt-12 w-fit font-mono text-ink-500">
 					{description}
 				</p>
 			</div>
-		</FadeIn>
+		</div>
 
-		<FadeIn y={8} duration={800} delay={400} class="mt-12">
-			<div class="flex items-center gap-5">
-				{#each socials as social, socialIdx (`mobile-${social.icon}-${social.href}-${socialIdx}`)}
-					<SocialItem icon={social.icon} name="" href={social.href} />
-					{#if socialIdx < socials.length - 1}
-						<span class="w-px h-3 bg-ink-200 dark:bg-ink-800"></span>
+		<div class="flex flex-col gap-12 ml-4">
+			<div
+				data-compose="type"
+				class="hero-motto w-fit font-serif text-2xl leading-relaxed text-ink-800 dark:text-ink-200"
+				class:self-center={mottoLinesAlign === 'center'}
+				class:text-center={mottoLinesAlign === 'center'}
+			>
+				{#each mottoLines as line, lineIdx (`${line}-${lineIdx}`)}
+					{line}<br />
+				{/each}
+			</div>
+
+			<div
+				data-compose="frame"
+				class="social-container flex w-fit items-center gap-6"
+				class:self-center={socialsAlign === 'center'}
+			>
+				{#each socials as social, socialIdx (`${social.icon}-${social.href}-${socialIdx}`)}
+					<SocialItem icon={social.icon} name={social.name} href={social.href} />
+				{/each}
+			</div>
+		</div>
+	</div>
+
+	<!-- [Mobile Version] -->
+	<div class="relative z-10 flex md:hidden flex-col items-center pt-8">
+		{#if avatarUrl}
+			<div data-compose="frame" class="relative mb-10">
+				<div
+					class="absolute inset-0 translate-x-2 translate-y-2 border border-ink-200 dark:border-ink-800 rounded-default -z-10"
+				></div>
+				<img
+					src={avatarUrl}
+					alt="Author"
+					width="110"
+					height="110"
+					fetchpriority="high"
+					class="h-[110px] w-[110px] rounded-default object-cover ring-1 ring-ink-100 dark:ring-ink-800 shadow-sm"
+				/>
+			</div>
+		{/if}
+
+		<div class="text-center px-6 group">
+			<div
+				data-compose="title"
+				class="hero-title-mobile mx-auto w-fit font-mono tracking-tight leading-relaxed"
+			>
+				{#each titleTemplate as node, idx (`mobile-${node.type}-${node.text ?? ''}-${idx}`)}
+					{#if node.type === 'br'}
+						<br />
+					{:else if node.type === 'code'}
+						<code class={resolveNodeClass(node)}>{node.text ?? ''}</code>
+					{:else if node.type === 'span'}
+						<span class={resolveNodeClass(node)}>{node.text ?? ''}</span>
+					{:else}
+						<h1 class={resolveNodeClass(node)}>{node.text ?? ''}</h1>
 					{/if}
 				{/each}
 			</div>
-		</FadeIn>
+			<p data-compose="type" class="text-[11px] font-mono text-ink-500 leading-relaxed mt-4">
+				{description}
+			</p>
+		</div>
+
+		<div data-compose="frame" class="mt-12 flex items-center gap-5">
+			{#each socials as social, socialIdx (`mobile-${social.icon}-${social.href}-${socialIdx}`)}
+				<SocialItem icon={social.icon} name="" href={social.href} />
+				{#if socialIdx < socials.length - 1}
+					<span class="w-px h-3 bg-ink-200 dark:bg-ink-800"></span>
+				{/if}
+			{/each}
+		</div>
 	</div>
 
 	<div class="hero-scroll-hint hidden md:flex" aria-hidden="true">
@@ -215,6 +208,26 @@
 
 	.hero-container {
 		@apply relative;
+	}
+
+	/* Reserve the final layout before hydration. Fail open if the client bundle never arrives. */
+	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+		:global(html:not([data-nav-type])) .hero-container:not([data-ready]) [data-compose] {
+			animation: await-composition 1s step-end;
+		}
+	}
+
+	@keyframes await-composition {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
+	[data-compose='title'] {
+		transform-origin: top left;
 	}
 
 	.hero-background {

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { SlideIn, StaggerList } from '$lib/ui/animation';
 	import { Quote, Code2, Gamepad2, Coffee, Library, Zap, Sparkles, GitBranch } from 'lucide-svelte';
 	import type {
 		HomeGitHubStats,
@@ -154,19 +153,15 @@
 	}
 </script>
 
-<section class="mt-20 md:mt-32">
-	<SlideIn direction="up">
-		<div class="flex items-center gap-3 mb-10 border-b border-ink-100 dark:border-ink-800 pb-4">
-			<span class="h-px w-8 bg-jade-500/40"></span>
-			<h2 class="text-xl font-serif font-medium text-ink-900 dark:text-ink-100">{sectionTitle}</h2>
-		</div>
-	</SlideIn>
+<section data-compose-scene="inspiration" class="mt-20 md:mt-32">
+	<div class="flex items-center gap-3 mb-10 border-b border-ink-100 dark:border-ink-800 pb-4">
+		<span class="h-px w-8 bg-jade-500/40"></span>
+		<h2 data-compose="type" class="text-xl font-serif font-medium text-ink-900 dark:text-ink-100">
+			{sectionTitle}
+		</h2>
+	</div>
 
-	<StaggerList
-		staggerDelay={80}
-		y={20}
-		class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4 auto-rows-[120px]"
-	>
+	<div class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4 auto-rows-[120px]">
 		<div
 			class="col-span-1 md:col-span-3 lg:col-span-3 row-span-2 bento-card p-8 flex flex-col justify-center relative overflow-hidden group"
 		>
@@ -175,6 +170,7 @@
 			/>
 			<div class="relative z-10">
 				<p
+					data-compose="type"
 					class="text-2xl md:text-3xl font-serif italic text-ink-800 dark:text-ink-100 leading-relaxed"
 				>
 					{quoteText}
@@ -185,6 +181,7 @@
 		</div>
 
 		<div
+			data-compose="frame"
 			class="col-span-1 md:col-span-1 lg:col-span-2 row-span-2 bento-card p-6 flex flex-col gap-6"
 		>
 			<div
@@ -214,6 +211,7 @@
 		</div>
 
 		<div
+			data-compose="frame"
 			class="col-span-1 md:col-span-1 lg:col-span-1 row-span-1 bento-card flex items-center justify-center group"
 		>
 			{#if energyIcon}
@@ -250,6 +248,7 @@
 		{/each}
 
 		<div
+			data-compose="frame"
 			class="col-span-1 md:col-span-2 lg:col-span-3 row-span-1 bento-card px-6 flex items-center justify-between overflow-hidden relative"
 		>
 			<div class="flex flex-col">
@@ -272,7 +271,7 @@
 				{/each}
 			</div>
 		</div>
-	</StaggerList>
+	</div>
 </section>
 
 <style lang="postcss">

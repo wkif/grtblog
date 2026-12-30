@@ -65,6 +65,7 @@
 </script>
 
 <footer
+	data-compose-scene="footer"
 	class="mt-32 border-t border-jade-100/80 dark:border-ink-800 bg-jade-50/30 dark:bg-ink-950/30 backdrop-blur-sm"
 >
 	<div class="max-w-[1200px] mx-auto px-6 py-12 md:py-16">
@@ -95,7 +96,10 @@
 			<!-- Brand Info below mobile footer links -->
 			<div class="flex flex-col gap-4 pt-4 border-t border-ink-100 dark:border-ink-800/50">
 				<div class="flex flex-col">
-					<div class="text-lg font-mono font-bold text-ink-900 dark:text-ink-100">
+					<div
+						data-compose="type"
+						class="w-fit text-lg font-mono font-bold text-ink-900 dark:text-ink-100"
+					>
 						{$footerThemeStore.brandName}
 					</div>
 					<p class="text-[11px] font-mono text-ink-400 mt-1 uppercase tracking-wider">
@@ -160,7 +164,10 @@
 			<!-- Brand Info inside Desktop Grid -->
 			<div class="flex flex-col gap-6 items-end text-right">
 				<div class="flex flex-col items-end">
-					<div class="text-xl font-mono font-bold text-ink-900 dark:text-ink-100">
+					<div
+						data-compose="type"
+						class="text-xl font-mono font-bold text-ink-900 dark:text-ink-100"
+					>
 						{$footerThemeStore.brandName}
 					</div>
 					<p class="text-[11px] font-mono text-ink-400 mt-1 uppercase tracking-wider">
@@ -233,7 +240,10 @@
 				</div>
 			</div>
 
-			<div class="flex items-center gap-3 text-[11px] font-mono text-ink-300">
+			<div
+				data-compose="frame"
+				class="flex items-center gap-3 text-[11px] font-mono text-ink-300"
+			>
 				<span class="hidden md:inline">{$footerThemeStore.designedWithText}</span>
 				<KifSignature class="w-20 text-ink-600 opacity-80 dark:text-ink-300 md:w-24" />
 			</div>
