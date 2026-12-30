@@ -168,9 +168,8 @@
 			<Quote
 				class="absolute -top-4 -left-4 w-24 h-24 text-ink-100 dark:text-ink-800/50 -rotate-12 transition-transform group-hover:rotate-0 duration-700"
 			/>
-			<div class="relative z-10">
+			<div data-compose="type" class="relative z-10">
 				<p
-					data-compose="type"
 					class="text-2xl md:text-3xl font-serif italic text-ink-800 dark:text-ink-100 leading-relaxed"
 				>
 					{quoteText}
@@ -181,10 +180,10 @@
 		</div>
 
 		<div
-			data-compose="frame"
 			class="col-span-1 md:col-span-1 lg:col-span-2 row-span-2 bento-card p-6 flex flex-col gap-6"
 		>
 			<div
+				data-compose="type"
 				class="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-jade-600 dark:text-jade-400"
 			>
 				<span class="relative flex h-2 w-2">
@@ -196,7 +195,7 @@
 				{nowTitle}
 			</div>
 
-			<div class="space-y-4">
+			<div data-compose="stack" class="space-y-4">
 				{#each nowItems as item (item.id)}
 					{@const ItemIcon = resolveIcon(item.icon, Code2)}
 					<div class="flex items-start gap-3">
@@ -211,7 +210,7 @@
 		</div>
 
 		<div
-			data-compose="frame"
+			data-compose="stamp"
 			class="col-span-1 md:col-span-1 lg:col-span-1 row-span-1 bento-card flex items-center justify-center group"
 		>
 			{#if energyIcon}
@@ -229,6 +228,7 @@
 		{#each statItems as stat (stat.id)}
 			{@const StatIcon = resolveIcon(stat.icon, Library)}
 			<div
+				data-compose="stamp"
 				class="col-span-1 md:col-span-1 lg:col-span-1 row-span-1 bento-card p-4 flex flex-col justify-between hover:border-jade-200 dark:hover:border-jade-900/50 transition-colors"
 			>
 				<StatIcon size={18} class="text-ink-400" />
@@ -248,12 +248,13 @@
 		{/each}
 
 		<div
-			data-compose="frame"
 			class="col-span-1 md:col-span-2 lg:col-span-3 row-span-1 bento-card px-6 flex items-center justify-between overflow-hidden relative"
 		>
 			<div class="flex flex-col">
-				<div class="text-[10px] font-mono text-ink-400 uppercase mb-1">{techTitle}</div>
-				<div class="flex gap-4">
+				<div data-compose="type" class="text-[10px] font-mono text-ink-400 uppercase mb-1">
+					{techTitle}
+				</div>
+				<div data-compose="row" class="flex gap-4">
 					{#each techItems as item (`stack-${item}`)}
 						<span class="text-sm font-medium hover:text-jade-500 cursor-default transition-colors">
 							{item}

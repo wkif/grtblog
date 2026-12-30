@@ -137,6 +137,13 @@
 		animation: draw-dot 8s ease-out infinite;
 	}
 
+	/* The homepage pen drives the reveal instead of the looping logo. */
+	:global(body:has(.homepage-container)) .kif-signature :is(.mask-stroke, .detail, .i-dot) {
+		animation: none;
+		stroke-dashoffset: 0;
+		opacity: 1;
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.mask-stroke,
 		.detail,

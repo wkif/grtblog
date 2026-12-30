@@ -1,67 +1,158 @@
-import { cubicIn, cubicOut } from 'svelte/easing';
+import { backOut, cubicOut } from 'svelte/easing';
+import { composeContent } from './compose-content';
 import { composeText } from './compose-text';
 import { portal } from './portal';
 
 const unit = (t: number) => Math.max(0, Math.min(t, 1));
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+const titleStart = 0.72;
+const resizeTime = 440;
+const scaleAt = (time: number) => titleStart + (1 - titleStart) * backOut(unit(time / resizeTime));
+
+type Handle = {
+	at: number;
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+};
+
 type Cue = {
-	paint(elapsed: number, offset: number): boolean;
+	actor: HTMLElement;
+	at: number;
+	done: number;
+	color: string;
+	handle?: Handle;
+	paint(time: number, scroll: number): boolean;
 	reset(): void;
 };
+
+// A frame grows with the drag. Text has only a caret; show measurements on
+// large objects and during the title resize, not on every line of copy.
+function selection(
+	actor: HTMLElement,
+	rect: DOMRect,
+	kind: string,
+	compact: boolean,
+	assistant?: Cue
+) {
+	const box = actor.querySelector<HTMLElement>('.selection')!;
+	box.hidden = kind !== 'title' && kind !== 'frame';
+	if (box.hidden) return;
+	const badge = actor.querySelector<HTMLElement>('.dimensions')!;
+	const { left, top, width, height } = rect;
+	const measure = !compact && width >= 100 && height >= 48 && top >= 32;
+	box.style.left = `${left - 4}px`;
+	box.style.top = `${top - 4}px`;
+	box.style.setProperty('--handle-color', assistant?.color ?? 'var(--accent)');
+	let lastExtent = -1;
+	let lastOffset = NaN;
+
+	return (extent: number, opacity: number, resizing: boolean, offset: number) => {
+		if (offset !== lastOffset) {
+			box.style.transform = `translateY(${offset}px)`;
+			lastOffset = offset;
+		}
+		box.style.opacity = String(opacity);
+		box.toggleAttribute('data-guides', resizing);
+		badge.hidden = !measure || (kind === 'title' ? !resizing : extent < 0.38);
+		if (extent === lastExtent) return;
+		lastExtent = extent;
+		const w = width * extent;
+		const h = height * extent;
+		box.style.width = `${w + 8}px`;
+		box.style.height = `${h + 8}px`;
+		if (measure) badge.textContent = `${Math.round(w)} × ${Math.round(h)}`;
+	};
+}
+
+function copyRange(target: HTMLElement) {
+	const kind = target.dataset.compose ?? target.parentElement!.dataset.composeItems;
+	if (kind === 'frame' || kind === 'chart') return;
+	// Album tags and the cover's fallback initial belong to the artwork.
+	const range = document.createRange();
+	range.selectNodeContents(kind === 'photo' ? target.children[1] : target);
+	return range;
+}
 
 function plan(
 	target: HTMLElement,
 	actor: HTMLElement,
 	index: number,
 	intro: boolean,
-	highlight?: Highlight
+	compact: boolean,
+	writer?: { highlight: Highlight; segmenter: Intl.Segmenter },
+	range?: Range,
+	assistant?: Cue
 ): Cue | undefined {
-	const { left, top, width, height } = target.getBoundingClientRect();
-	if (!width || !height || top >= innerHeight || top + height <= 0) return;
+	const rect = target.getBoundingClientRect();
+	const { left, top, width, height } = rect;
+	const viewportWidth = innerWidth;
+	const viewportHeight = innerHeight;
+	if (!width || !height || top >= viewportHeight || top + height <= 0) return;
 
-	const box = actor.querySelector<HTMLElement>('.selection')!;
-	const badge = actor.querySelector<HTMLElement>('.dimensions')!;
+	const kind = target.dataset.compose ?? target.parentElement!.dataset.composeItems!;
+	const title = kind === 'title';
+	const draw = kind === 'frame';
 	const pointer = actor.querySelector<HTMLElement>('.pointer')!;
-	const title = target.dataset.compose === 'title';
-	const draw = target.dataset.compose === 'frame';
-	const text = !draw && highlight ? composeText(target, highlight) : undefined;
-	const initialScale = title ? 0.68 : 1;
-	const startX = text ? left + (text.start.x - left) * initialScale : left - 4;
-	const startY = text ? top + (text.start.y - top) * initialScale : top - 4;
-	const fromX = index % 2 ? innerWidth + 60 : -60;
-	const fromY = title ? -40 : top + (index % 2 ? -110 : 150);
+	const paintBox = selection(actor, rect, kind, compact, assistant);
+	const copy = intro && writer ? copyRange(target) : range;
+	const text = writer && copy ? composeText(copy, writer.highlight, writer.segmenter) : undefined;
+	const content =
+		!intro && kind !== 'type' ? composeContent(target, rect, actor, kind, text) : undefined;
+	if (!intro && !content && !text) return;
+	const initialScale = title ? titleStart : 1;
+	const startX =
+		content?.start.x ?? (text ? left + (text.start.x - left) * initialScale : left - 4);
+	const startY = content?.start.y ?? (text ? top + (text.start.y - top) * initialScale : top - 4);
+	const direction = index % 2 ? 1 : -1;
+	const reach = intro ? Math.min(420, viewportWidth * 0.42) : 145;
+	const fromX = Math.max(-40, Math.min(viewportWidth + 40, startX + direction * reach));
+	const fromY = startY + (index < 2 ? -1 : 1) * (intro ? 155 : 80);
 	const distance = Math.hypot(startX - fromX, startY - fromY);
 	const travel = 140 + 65 * Math.log2(1 + distance / 48);
-	const bend = (index % 2 ? -1 : 1) * Math.min(90, distance / 8);
-	const work = text?.duration ?? (draw ? 540 : 900);
-	const release = work + (title ? 540 : 0) + 120;
-	const end = release + 470;
-	const delay = index * (intro ? 140 : 90);
+	const bend = -direction * Math.min(60, distance / 7);
+	const origin = scrollY;
+	const delay = index * (intro ? 125 : 60);
+	const work = content?.duration ?? text?.duration ?? (draw ? 560 : 800);
+	const done = delay + travel + work;
+	// The portrait editor takes the handle as the writer finishes. Both use
+	// the same clock and geometry, including the small snap past the final size.
+	const grip = title
+		? { at: Math.max(done + 200, (assistant?.done ?? 0) + 440), left, top, width, height }
+		: undefined;
+	if (grip && assistant) assistant.handle = grip;
+	const boxEnd = grip ? grip.at + resizeTime : done;
 	let tool = '';
 
-	box.toggleAttribute('data-guides', title);
-	box.style.left = `${left - 4}px`;
-	box.style.top = `${top - 4}px`;
 	pointer.removeAttribute('data-tool');
 	actor.hidden = true;
 	if (intro) target.style.opacity = '0';
 
 	return {
-		paint(elapsed, offset) {
-			const t = elapsed - delay - travel;
-			if (t >= end || top + offset >= innerHeight || top + height + offset <= 0) return false;
+		actor,
+		at: 0,
+		done,
+		color: actor.style.getPropertyValue('--accent'),
+		handle: assistant ? undefined : grip,
+		paint(time, scroll) {
+			const elapsed = time - this.at;
+			const offset = origin - scroll;
+			const hand = this.handle;
+			const pointerEnd = hand ? hand.at + resizeTime : done;
+			if (
+				elapsed >= Math.max(boxEnd, pointerEnd) + 380 ||
+				top + offset >= viewportHeight ||
+				top + height + offset <= 0
+			)
+				return false;
 			if (elapsed < delay) return true;
 			actor.hidden = false;
-			const arrival = unit(1 + t / travel);
+			const t = elapsed - delay - travel;
 			const progress = unit(t / work);
-			const depart = unit((t - release) / 470);
-			const grow = ease(unit((t - work - 150) / 390));
-			const scale = initialScale + (1 - initialScale) * grow;
+			const scale = grip ? scaleAt(elapsed - grip.at) : 1;
 			const extent = draw ? ease(progress) : scale;
-			const w = width * extent;
-			const h = height * extent;
-			const caret = text?.advance(progress);
 
 			if (intro) {
 				if (t >= 0) target.style.opacity = '';
@@ -72,48 +163,68 @@ function plan(
 				}
 			}
 
-			box.style.transform = `translateY(${offset}px)`;
-			box.style.opacity = String(unit(t / 95) * (1 - unit(depart * 2.5)));
-			box.style.width = `${w + 8}px`;
-			box.style.height = `${h + 8}px`;
-			const dimensions = `${Math.round(w)} × ${Math.round(h)}`;
-			if (badge.textContent !== dimensions) badge.textContent = dimensions;
+			paintBox?.(
+				extent,
+				unit(t / 85) * (1 - unit((elapsed - boxEnd - 60) / 180)),
+				!!grip && elapsed >= grip.at - 40,
+				offset
+			);
 
-			// Type at the current grapheme, then take the lower-right handle to resize the title.
-			const grip = title ? ease(unit((t - work) / 150)) : 0;
-			let x = caret ? left + (caret.x - left) * scale : left + width * ease(progress);
-			let y = caret ? top + (caret.y - top) * scale : top + height / 2;
+			// Clear the writer's label before the other cursor reaches the handle.
+			const depart = ease(
+				unit(assistant ? (elapsed - done) / 200 : (elapsed - pointerEnd - 90) / 290)
+			);
+			const caret =
+				content?.advance(progress, offset, 1 - depart, unit(1 + t / travel)) ??
+				text?.advance(progress);
+			let x: number;
+			let y: number;
+			let next = content?.tool ?? (draw ? 'frame' : 'type');
 			if (draw) {
 				x = left - 4 + (width + 8) * extent;
 				y = top - 4 + (height + 8) * extent;
-			} else if (title) {
-				x += (left + w + 4 - x) * grip;
-				y += (top + h + 4 - y) * grip;
+			} else {
+				x = caret ? left + (caret.x - left) * scale : left + width * ease(progress);
+				y = caret ? top + (caret.y - top) * scale : top + height / 2;
 			}
 
 			if (t < 0) {
-				const p = cubicOut(arrival);
+				const p = cubicOut(unit(1 + t / travel));
 				x = fromX + (startX - fromX) * p;
 				y = fromY + (startY - fromY) * p + bend * Math.sin(Math.PI * p);
-			} else if (depart > 0) {
-				const p = cubicIn(depart);
-				x += ((x < innerWidth / 2 ? -80 : innerWidth + 80) - x) * p;
-				y += bend * Math.sin(Math.PI * depart);
+				next = '';
+			} else if (hand && elapsed >= done) {
+				const transfer = hand === grip ? 200 : 360;
+				const p = ease(unit(1 + (elapsed - hand.at) / transfer));
+				const size = scaleAt(elapsed - hand.at);
+				const arc = 44 * Math.sin(Math.PI * p);
+				x += (hand.left + hand.width * size + 4 - x) * p + (compact ? arc : 0);
+				y += (hand.top + hand.height * size + 4 - y) * p - (compact ? 0 : arc);
+				next = p === 1 ? 'resize' : '';
 			}
-			const next = t < 0 || depart > 0 ? '' : draw ? 'frame' : grip > 0 ? 'resize' : 'type';
+			if (depart > 0) {
+				x += direction * 48 * depart;
+				y += (index % 3 ? -32 : 26) * depart;
+				next = '';
+			}
+
 			if (next !== tool) {
 				tool = next;
 				if (tool) pointer.dataset.tool = tool;
 				else delete pointer.dataset.tool;
 			}
-			pointer.toggleAttribute('data-flip', x > innerWidth - 80);
+			pointer.toggleAttribute('data-flip', x > viewportWidth - 76);
+			const nearBottom = y + offset > viewportHeight - 48;
+			const firstLine = !intro && next === 'type' && y < top + height / 2 && y + offset > 44;
+			pointer.toggleAttribute('data-above', nearBottom || firstLine);
 			pointer.style.transform = `translate3d(${x}px, ${y + offset}px, 0)`;
-			pointer.style.opacity = String(1 - depart ** 3);
+			pointer.style.opacity = String(unit((elapsed - delay) / 100) * (1 - depart));
 			return true;
 		},
 		reset() {
 			actor.hidden = true;
-			text?.advance(1);
+			text?.clear();
+			content?.clear();
 			if (!intro) return;
 			target.style.opacity = '';
 			target.style.scale = '';
@@ -136,17 +247,50 @@ export function collaborativeEntrance(layer: HTMLElement) {
 	const outlet = portal(layer);
 	const controller = new AbortController();
 	const { signal } = controller;
-	const pending = new Set<HTMLElement>();
+	const pending = new Map<HTMLElement, Range | undefined>();
 	const jobs: Cue[] = [];
 	let observer: IntersectionObserver | undefined;
 	let timer = 0;
 	let frame = 0;
-	let opening = !location.hash && !document.hidden && hero.getBoundingClientRect().bottom > 0;
+	let opening = !location.hash && hero.getBoundingClientRect().bottom > 0;
+	const available = Array.from(layer.children) as HTMLElement[];
+	for (const actor of available) actor.hidden = true;
+	let elapsed = 0;
+	let previous = 0;
 	const canType =
 		'highlights' in CSS &&
 		typeof Highlight !== 'undefined' &&
 		'add' in Highlight.prototype &&
 		typeof Intl.Segmenter !== 'undefined';
+	const writer = canType
+		? {
+				highlight: new Highlight(),
+				segmenter: new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+			}
+		: undefined;
+
+	// Reserve the final line wrapping as soon as a target enters the viewport.
+	// Queued text must not flash fully written before an editor becomes available.
+	function enqueue(target: HTMLElement) {
+		const range = writer && copyRange(target);
+		if (writer && range) {
+			writer.highlight.add(range);
+			if (writer.highlight.size === 1) CSS.highlights.set('home-untyped', writer.highlight);
+		}
+		pending.set(target, range);
+	}
+
+	function dequeue(target: HTMLElement) {
+		const range = pending.get(target);
+		if (range) writer?.highlight.delete(range);
+		pending.delete(target);
+		return range;
+	}
+
+	function retire(job: Cue) {
+		job.reset();
+		available.push(job.actor);
+	}
 
 	function settle() {
 		opening = false;
@@ -156,14 +300,16 @@ export function collaborativeEntrance(layer: HTMLElement) {
 		frame = 0;
 		layer.hidden = true;
 		hero.dataset.ready = '';
-		for (const job of jobs) job.reset();
+		for (const job of jobs) retire(job);
 		jobs.length = 0;
-		CSS.highlights?.delete('home-untyped');
+		elapsed = 0;
+		if (!writer?.highlight.size) CSS.highlights?.delete('home-untyped');
 	}
 
 	// Yield the current viewport to the reader, not the rest of the page.
 	function interrupt() {
 		pending.clear();
+		writer?.highlight.clear();
 		settle();
 	}
 
@@ -174,60 +320,81 @@ export function collaborativeEntrance(layer: HTMLElement) {
 		outlet.destroy();
 	}
 
+	const capacity = () => (compact.matches ? 3 : layer.childElementCount);
+
+	// Give queued copy to the next free writer instead of waiting for the
+	// longest pen stroke or caption in the previous group to finish.
 	function schedule() {
-		if (opening || frame || timer || !pending.size || document.hidden) return;
-		timer = window.setTimeout(() => play(false), 90);
+		if (opening || timer || !pending.size || jobs.length >= capacity() || document.hidden) return;
+		timer = window.setTimeout(() => play(false), 32);
+	}
+
+	// Give each visible column an editor before assigning another to the same list.
+	function priority(target: HTMLElement) {
+		if (target.parentElement?.dataset.composeItems && target.previousElementSibling) return 2;
+		return target.dataset.compose === 'stamp' ? 1 : 0;
 	}
 
 	function play(intro: boolean) {
-		let highlight: Highlight | undefined;
-		const targets = intro ? hero.querySelectorAll<HTMLElement>('[data-compose]') : pending;
-		const capacity = !intro && compact.matches ? 3 : layer.childElementCount;
-		for (const actor of layer.children) (actor as HTMLElement).hidden = true;
+		timer = 0;
+		const slots = intro ? available.length : capacity() - jobs.length;
+		const targets = intro
+			? hero.querySelectorAll<HTMLElement>('[data-compose]')
+			: pending.size > slots
+				? Array.from(pending.keys()).sort((a, b) => priority(a) - priority(b))
+				: pending.keys();
+		let added = 0;
 		for (const target of targets) {
-			if (!intro) pending.delete(target);
+			const range = intro ? undefined : dequeue(target);
 			if (target.contains(document.activeElement)) continue;
-			const actor = layer.children[jobs.length] as HTMLElement;
-			if (canType && target.dataset.compose !== 'frame') highlight ??= new Highlight();
-			const job = plan(target, actor, jobs.length, intro, highlight);
+			const assistant = intro && target.dataset.compose === 'title' ? jobs[0] : undefined;
+			const job = plan(
+				target,
+				available[0],
+				added,
+				intro,
+				compact.matches,
+				writer,
+				range,
+				assistant
+			);
 			if (!job) continue;
+			available.shift();
+			job.at = elapsed;
 			observer?.unobserve(target);
 			jobs.push(job);
-			if (jobs.length === capacity) break;
+			if (++added === slots) break;
 		}
 		if (!jobs.length) return settle();
-		if (highlight?.size) CSS.highlights.set('home-untyped', highlight);
+		if (writer?.highlight.size) CSS.highlights.set('home-untyped', writer.highlight);
 		hero.dataset.ready = '';
 		layer.hidden = false;
-		const origin = scrollY;
-		const speed = compact.matches ? 1.7 : intro ? 1 : 1.3;
-		let elapsed = 0;
-		let previous = performance.now();
-		function tick(now: number) {
-			// A busy hydration frame must not skip a collaborator's entire stroke.
-			elapsed += Math.max(0, Math.min(now - previous, 80)) * speed;
-			previous = now;
-			// All geometry is measured once per batch. Keep frames anchored while scrolling.
-			const offset = origin - scrollY;
-			for (let i = jobs.length - 1; i >= 0; i--) {
-				const job = jobs[i];
-				if (!job.paint(elapsed, offset)) {
-					job.reset();
-					jobs.splice(i, 1);
-				}
-			}
-			if (!jobs.length) {
-				settle();
-				schedule();
-				return;
-			}
-			frame = requestAnimationFrame(tick);
-		}
+		if (frame) return;
+		previous = performance.now();
 		frame = requestAnimationFrame(tick);
 	}
 
+	function tick(now: number) {
+		const speed = compact.matches ? 1.55 : opening ? 1 : 1.26;
+		const pace = !opening && pending.size ? speed * 1.3 : speed;
+		// A busy hydration frame must not skip a collaborator's entire stroke.
+		elapsed += Math.max(0, Math.min(now - previous, 80)) * pace;
+		previous = now;
+		const scroll = scrollY;
+		for (let i = jobs.length - 1; i >= 0; i--) {
+			const job = jobs[i];
+			if (!job.paint(elapsed, scroll)) {
+				retire(job);
+				jobs.splice(i, 1);
+			}
+		}
+		if (jobs.length) frame = requestAnimationFrame(tick);
+		else settle();
+		schedule();
+	}
+
 	function startHero() {
-		if (!opening || frame) return;
+		if (!opening || frame || document.hidden) return;
 		clearTimeout(timer);
 		play(true);
 	}
@@ -246,15 +413,15 @@ export function collaborativeEntrance(layer: HTMLElement) {
 				if (signal.aborted) return;
 				for (const entry of entries) {
 					const target = entry.target as HTMLElement;
-					if (entry.isIntersecting) pending.add(target);
-					else pending.delete(target);
+					if (entry.isIntersecting && entry.intersectionRatio >= 0.2) enqueue(target);
+					else dequeue(target);
 				}
 				schedule();
 			},
-			{ rootMargin: '0px 0px -48px 0px' }
+			{ threshold: 0.2 }
 		);
 		const targets = document.querySelectorAll<HTMLElement>(
-			'[data-compose-scene]:not([data-compose-scene="intro"]) [data-compose]'
+			'[data-compose-scene]:not([data-compose-scene="intro"]) [data-compose], [data-compose-items] > *'
 		);
 		for (const target of targets) observer.observe(target);
 	}
@@ -284,6 +451,7 @@ export function collaborativeEntrance(layer: HTMLElement) {
 		'visibilitychange',
 		() => {
 			if (document.hidden) settle();
+			else if (opening) startHero();
 			else schedule();
 		},
 		{ signal }

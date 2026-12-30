@@ -1,39 +1,55 @@
-// Measure before any transforms. Only the untyped suffix is painted transparent;
-// text nodes, line breaks and the accessible name stay intact throughout.
-export function composeText(target: HTMLElement, hidden: Highlight) {
-	const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+// Only mask the untyped suffix. Links, line breaks and accessible names stay intact.
+export function composeText(range: Range, highlight: Highlight, segmenter: Intl.Segmenter) {
+	const target = range.commonAncestorContainer;
 	const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
-	const probe = document.createRange();
 	const steps: { node: Text; offset: number; time: number; x: number; y: number }[] = [];
+	let start: { x: number; y: number } | undefined;
 	let time = 0;
 	while (walker.nextNode()) {
 		const node = walker.currentNode as Text;
+		const clip = node.parentElement?.closest('.truncate, .line-clamp-2')?.getBoundingClientRect();
 		for (const { index, segment } of segmenter.segment(node.data)) {
-			probe.setStart(node, index);
-			probe.collapse(true);
-			const rect = probe.getBoundingClientRect();
-			if (!rect.height) continue;
-			steps.push({ node, offset: index, time, x: rect.left, y: rect.top + rect.height / 2 });
-			time += /[.,!?。，！？]/.test(segment) ? 2.5 : 0.7 + Math.random() * 0.6;
+			const offset = index + segment.length;
+			range.setStart(node, index);
+			range.setEnd(node, offset);
+			const rect = range.getBoundingClientRect();
+			if (!rect.height || !rect.width) continue;
+			const y = rect.top + rect.height / 2;
+			// Range also measures characters beyond an ellipsis or a clamped line.
+			if (clip && (rect.left >= clip.right || y >= clip.bottom)) break;
+			start ??= { x: rect.left, y };
+			// Short bursts, with a breath at punctuation and line breaks.
+			if (steps.length && Math.abs(y - steps[steps.length - 1].y) > rect.height / 2) time += 2;
+			time += /\s/.test(segment) ? 0.5 : 0.8 + (steps.length % 4) * 0.12;
+			steps.push({
+				node,
+				offset,
+				time,
+				x: clip ? Math.min(rect.right, clip.right) : rect.right,
+				y
+			});
+			if (/[.,!?;:，。！？；：]/.test(segment)) time += 2;
 		}
 	}
-	if (!steps.length) return;
+	if (!start) return;
 
-	const suffix = document.createRange();
-	suffix.selectNodeContents(target);
-	hidden.add(suffix);
-	let index = 0;
+	range.selectNodeContents(target);
+	highlight.add(range);
+	let count = 0;
 
 	return {
-		start: steps[0],
-		duration: Math.min(1350, 450 + time * 20),
+		start,
+		duration: Math.min(1550, 460 + time * 22),
 		advance(progress: number) {
-			const previous = index;
-			while (index + 1 < steps.length && steps[index + 1].time <= time * progress) index++;
-			const step = steps[index];
-			if (progress === 1) hidden.delete(suffix);
-			else if (index !== previous) suffix.setStart(step.node, step.offset);
+			const previous = count;
+			while (count < steps.length && steps[count].time <= time * progress) count++;
+			if (!count) return start;
+			const step = steps[count - 1];
+			if (count !== previous) range.setStart(step.node, step.offset);
 			return step;
+		},
+		clear() {
+			highlight.delete(range);
 		}
 	};
 }

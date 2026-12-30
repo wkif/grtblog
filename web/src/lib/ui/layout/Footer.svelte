@@ -72,7 +72,7 @@
 		<!-- Mobile Compact Layout (Hidden on Desktop) -->
 		<div class="flex flex-col gap-4 mb-12 md:hidden">
 			{#each $footerThemeStore.sections as section (section.title)}
-				<div class="flex flex-col gap-2">
+				<div data-compose="stack" class="flex flex-col gap-2">
 					<div
 						class="text-sm font-serif font-bold text-ink-900 dark:text-ink-100 flex items-center justify-between"
 					>
@@ -95,11 +95,8 @@
 
 			<!-- Brand Info below mobile footer links -->
 			<div class="flex flex-col gap-4 pt-4 border-t border-ink-100 dark:border-ink-800/50">
-				<div class="flex flex-col">
-					<div
-						data-compose="type"
-						class="w-fit text-lg font-mono font-bold text-ink-900 dark:text-ink-100"
-					>
+				<div data-compose="type" class="flex flex-col">
+					<div class="w-fit text-lg font-mono font-bold text-ink-900 dark:text-ink-100">
 						{$footerThemeStore.brandName}
 					</div>
 					<p class="text-[11px] font-mono text-ink-400 mt-1 uppercase tracking-wider">
@@ -138,7 +135,7 @@
 		<!-- Desktop Multi-column Layout (Hidden on Mobile) -->
 		<div class="hidden md:grid grid-cols-4 gap-12 mb-16">
 			{#each $footerThemeStore.sections as section (section.title)}
-				<div class="flex flex-col gap-6">
+				<div data-compose="stack" class="flex flex-col gap-6">
 					<h3
 						class="text-sm font-serif font-bold text-ink-900 dark:text-ink-100 flex items-center gap-2"
 					>
@@ -163,11 +160,8 @@
 
 			<!-- Brand Info inside Desktop Grid -->
 			<div class="flex flex-col gap-6 items-end text-right">
-				<div class="flex flex-col items-end">
-					<div
-						data-compose="type"
-						class="text-xl font-mono font-bold text-ink-900 dark:text-ink-100"
-					>
+				<div data-compose="type" class="flex flex-col items-end">
+					<div class="text-xl font-mono font-bold text-ink-900 dark:text-ink-100">
 						{$footerThemeStore.brandName}
 					</div>
 					<p class="text-[11px] font-mono text-ink-400 mt-1 uppercase tracking-wider">
@@ -208,7 +202,7 @@
 			class="flex flex-col md:flex-row justify-between items-center pt-8 border-t border-ink-100 dark:border-ink-800/50 gap-4"
 		>
 			<div class="text-[10px] md:text-[11px] font-mono text-ink-400 text-center md:text-left">
-				<p>
+				<p data-compose="type">
 					Copyright © {$footerThemeStore.copyrightStartYear} - {currentYear}
 					{$footerThemeStore.copyrightOwner}. All rights reserved.
 				</p>
@@ -241,7 +235,7 @@
 			</div>
 
 			<div
-				data-compose="frame"
+				data-compose="signature"
 				class="flex items-center gap-3 text-[11px] font-mono text-ink-300"
 			>
 				<span class="hidden md:inline">{$footerThemeStore.designedWithText}</span>

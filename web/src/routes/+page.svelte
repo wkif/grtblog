@@ -9,7 +9,6 @@
 	import HomeMomentItem from '$lib/features/moment/components/HomeMomentItem.svelte';
 	import HomeFootprintItem from '$lib/features/footprint/components/HomeFootprintItem.svelte';
 	import AlbumCard from '$lib/features/album/components/AlbumCard.svelte';
-	import { StaggerList } from '$lib/ui/animation';
 	import { ArrowRight } from 'lucide-svelte';
 	import type { PageData } from './$types';
 
@@ -26,22 +25,19 @@
 			<div
 				class="mb-5 flex items-end justify-between gap-4 border-b border-ink-100 pb-4 dark:border-ink-800"
 			>
-				<div>
+				<div data-compose="type">
 					<div
 						class="mb-2 flex items-center gap-3 text-[10px] font-mono uppercase tracking-[0.24em] text-jade-600 dark:text-jade-400"
 					>
 						<span class="h-px w-8 bg-jade-500/50"></span>
 						<span>Latest dispatch</span>
 					</div>
-					<h2
-						data-compose="type"
-						class="w-fit text-2xl font-serif font-medium text-ink-950 dark:text-ink-100"
-					>
+					<h2 class="w-fit text-2xl font-serif font-medium text-ink-950 dark:text-ink-100">
 						最近文章
 					</h2>
 				</div>
 				<a
-					data-compose="frame"
+					data-compose="row"
 					href={resolve('/posts', {})}
 					class="group flex shrink-0 items-center gap-1 text-xs font-mono text-ink-400 transition-colors hover:text-jade-600 dark:hover:text-jade-400"
 				>
@@ -51,7 +47,7 @@
 			</div>
 
 			{#if featuredPost}
-				<div data-compose="frame" class="homepage-featured-card">
+				<div data-compose="feature" class="homepage-featured-card">
 					<HomeArticleItem post={featuredPost} featured />
 				</div>
 			{/if}
@@ -69,32 +65,22 @@
 					</h2>
 				</div>
 
-				<StaggerList
-					data-compose="frame"
-					staggerDelay={120}
-					y={18}
-					class="flex flex-col"
-					key="homepage-secondary-posts"
-				>
+				<div data-compose-items="article" class="flex flex-col">
 					{#each secondaryPosts as post (post.id)}
 						<HomeArticleItem {post} />
 					{/each}
-				</StaggerList>
+				</div>
 			</section>
 
 			<!-- Recent Moments -->
 			<section data-compose-scene="moments">
 				<div
+					data-compose="type"
 					class="flex items-center justify-between mb-6 border-b border-ink-100 dark:border-ink-800 pb-4"
 				>
 					<div class="flex items-center gap-3">
 						<span class="h-px w-8 bg-jade-500/40"></span>
-						<h2
-							data-compose="type"
-							class="text-xl font-serif font-medium text-ink-900 dark:text-ink-100"
-						>
-							最近手记
-						</h2>
+						<h2 class="text-xl font-serif font-medium text-ink-900 dark:text-ink-100">最近手记</h2>
 					</div>
 					<a
 						href={resolve('/moments', {})}
@@ -105,27 +91,23 @@
 					</a>
 				</div>
 
-				<StaggerList data-compose="frame" staggerDelay={100} y={16} class="flex flex-col">
+				<div data-compose-items="note" class="flex flex-col">
 					{#each data.recentMoments.items as moment (moment.id)}
 						<HomeMomentItem {moment} />
 					{/each}
-				</StaggerList>
+				</div>
 			</section>
 		</div>
 
 		<div class="mt-16 grid grid-cols-1 gap-12 md:grid-cols-2 lg:gap-24">
 			<section data-compose-scene="footprints">
 				<div
+					data-compose="type"
 					class="mb-6 flex items-center justify-between border-b border-ink-100 pb-4 dark:border-ink-800"
 				>
 					<div class="flex items-center gap-3">
 						<span class="h-px w-8 bg-jade-500/30"></span>
-						<h2
-							data-compose="type"
-							class="font-serif text-xl font-medium text-ink-900 dark:text-ink-100"
-						>
-							最近足迹
-						</h2>
+						<h2 class="font-serif text-xl font-medium text-ink-900 dark:text-ink-100">最近足迹</h2>
 					</div>
 					<a
 						href={resolve('/footprints', {})}
@@ -136,31 +118,21 @@
 						/></a
 					>
 				</div>
-				<StaggerList
-					data-compose="frame"
-					staggerDelay={100}
-					y={16}
-					class="flex flex-col"
-					key="homepage-footprints"
-				>
+				<div data-compose-items="journey" class="flex flex-col">
 					{#each data.recentFootprints as journey (journey.id)}<HomeFootprintItem
 							{journey}
 						/>{/each}
-				</StaggerList>
+				</div>
 			</section>
 
 			<section data-compose-scene="albums">
 				<div
+					data-compose="type"
 					class="mb-6 flex items-center justify-between border-b border-ink-100 pb-4 dark:border-ink-800"
 				>
 					<div class="flex items-center gap-3">
 						<span class="h-px w-8 bg-jade-500/40"></span>
-						<h2
-							data-compose="type"
-							class="font-serif text-xl font-medium text-ink-900 dark:text-ink-100"
-						>
-							最近相册
-						</h2>
+						<h2 class="font-serif text-xl font-medium text-ink-900 dark:text-ink-100">最近相册</h2>
 					</div>
 					<a
 						href={resolve('/albums', {})}
@@ -171,15 +143,9 @@
 						/></a
 					>
 				</div>
-				<StaggerList
-					data-compose="frame"
-					staggerDelay={100}
-					y={16}
-					class="grid grid-cols-2 gap-3 sm:gap-4"
-					key="homepage-albums"
-				>
+				<div data-compose-items="photo" class="grid grid-cols-2 gap-3 sm:gap-4">
 					{#each data.recentAlbums.items as album (album.id)}<AlbumCard {album} />{/each}
-				</StaggerList>
+				</div>
 			</section>
 		</div>
 

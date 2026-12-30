@@ -11,9 +11,8 @@
 	class="mt-16 border-t border-ink-100 dark:border-ink-800/50 pt-16"
 >
 	<div class="flex flex-col md:flex-row items-center justify-between gap-8 px-4">
-		<div class="flex flex-col gap-1 text-center md:text-left">
+		<div data-compose="type" class="flex flex-col gap-1 text-center md:text-left">
 			<h2
-				data-compose="type"
 				class="self-center md:self-start text-base font-serif font-medium text-ink-900 dark:text-ink-100"
 			>
 				订阅更新
@@ -23,7 +22,7 @@
 			</p>
 		</div>
 
-		<div data-compose="frame" class="flex items-center gap-3">
+		<div data-compose="buttons" class="flex items-center gap-3">
 			<button
 				onclick={() => (isModalOpen = true)}
 				class="px-5 py-2.5 text-xs font-medium bg-jade-600 dark:bg-jade-500 text-white rounded-default hover:bg-jade-700 dark:hover:bg-jade-400 transition-all shadow-sm shadow-jade-500/10 flex items-center gap-2 group"

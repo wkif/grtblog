@@ -86,15 +86,12 @@
 
 <section data-compose-scene="activity" class="mt-20 md:mt-32 pb-20">
 	<div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
-		<div>
+		<div data-compose="type">
 			<div
 				class="flex items-center gap-3 mb-4 border-b border-ink-100 dark:border-ink-800 pb-4 w-fit"
 			>
 				<span class="h-px w-8 bg-jade-500/40"></span>
-				<h2
-					data-compose="type"
-					class="text-xl font-serif font-medium text-ink-900 dark:text-ink-100"
-				>
+				<h2 class="text-xl font-serif font-medium text-ink-900 dark:text-ink-100">
 					{title}
 				</h2>
 			</div>
@@ -103,7 +100,7 @@
 			</p>
 		</div>
 
-		<div data-compose="frame" class="flex gap-8 font-mono">
+		<div data-compose="row" class="flex gap-8 font-mono">
 			<div class="flex flex-col">
 				<span class="text-[10px] uppercase text-ink-400">Articles</span>
 				<span class="text-2xl text-jade-600 dark:text-jade-400">{totalPosts}</span>
@@ -119,14 +116,14 @@
 		</div>
 	</div>
 
-	<div
-		data-compose="frame"
-		class="relative h-64 w-full flex items-center justify-between group/container"
-	>
+	<div class="relative h-64 w-full flex items-center justify-between group/container">
 		<!-- Background Center Line -->
 		<div class="absolute left-0 right-0 h-px bg-ink-200/50 dark:bg-ink-800/50 z-0"></div>
 
-		<div class="flex items-center justify-between w-full h-full gap-1 md:gap-2 z-10">
+		<div
+			data-compose="chart"
+			class="flex items-center justify-between w-full h-full gap-1 md:gap-2 z-10"
+		>
 			{#each displayData as data, i (data.id)}
 				<div
 					class="relative flex-1 flex flex-col items-center justify-center h-full cursor-crosshair"
@@ -183,6 +180,7 @@
 	</div>
 
 	<div
+		data-compose="type"
 		class="mt-8 flex justify-between items-center text-[10px] font-mono text-ink-400 tracking-widest uppercase"
 	>
 		<span>{rangeStartLabel}</span>
